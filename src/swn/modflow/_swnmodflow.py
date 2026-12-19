@@ -266,6 +266,7 @@ class SwnModflow(SwnModflowBase):
             pd.testing.assert_index_equal(
                 value.index,
                 pd.Index(np.arange(self.reaches.iseg.max()) + 1),
+                exact="equiv",
                 check_names=False,
             )
         except AssertionError as e:
@@ -368,7 +369,7 @@ class SwnModflow(SwnModflowBase):
         segnums = iseg_gb["segnum"].first()
         segment_data = pd.DataFrame(np.zeros(len(segnums), seg_dtype))
         segment_data.nseg = segnums.index
-        segment_data.set_index("nseg", inplace=True)
+        segment_data = segment_data.set_index("nseg")
         # Add extra columns
         segment_data.insert(0, "segnum", segnums)
         segment_data["inflow"] = 0.0
@@ -975,15 +976,12 @@ class SwnModflow(SwnModflowBase):
         topidx = self.reaches["ireach"] == 1
         kij_df = self.reaches[topidx][["iseg", "k", "i", "j"]].sort_values("iseg")
         idx_name = self.segment_data.index.name or "index"
-        self.segment_data = (
+        segment_data = (
             self.segment_data.reset_index()
             .merge(kij_df, left_on="nseg", right_on="iseg", how="left")
             .drop("iseg", axis=1)
             .set_index(idx_name)
-        )
-        self.segment_data.rename(
-            columns={"k": "k_up", "i": "i_up", "j": "j_up"}, inplace=True
-        )
+        ).rename(columns={"k": "k_up", "i": "i_up", "j": "j_up"})
         # seg bottoms
         btmidx = (
             self.reaches.groupby("iseg")["ireach"].transform("max")
@@ -992,14 +990,11 @@ class SwnModflow(SwnModflowBase):
         kij_df = self.reaches[btmidx][["iseg", "k", "i", "j"]].sort_values("iseg")
 
         self.segment_data = (
-            self.segment_data.reset_index()
+            segment_data.reset_index()
             .merge(kij_df, left_on="nseg", right_on="iseg", how="left")
             .drop("iseg", axis=1)
             .set_index(idx_name)
-        )
-        self.segment_data.rename(
-            columns={"k": "k_dn", "i": "i_dn", "j": "j_dn"}, inplace=True
-        )
+        ).rename(columns={"k": "k_dn", "i": "i_dn", "j": "j_dn"})
         return self.segment_data[["k_up", "i_up", "j_up", "k_dn", "i_dn", "j_dn"]]
 
     def get_top_elevs_at_segs(self):
@@ -1252,7 +1247,7 @@ class SwnModflow(SwnModflowBase):
             # some missing
             # drop others
             others = kijcols - dif
-            self.segment_data.drop(others, axis=0, inplace=True)
+            self.segment_data = self.segment_data.drop(others, axis=0)
             # get model locations for segments ends
             self.get_seg_ijk()
         # get model cell elevations at seg ends

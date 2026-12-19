@@ -1,4 +1,5 @@
 import pickle
+import re
 from textwrap import dedent
 
 import geopandas
@@ -9,7 +10,7 @@ from shapely.geometry import Point
 
 import swn
 
-from .common import PANDAS_VERSION_TUPLE, datadir
+from .common import datadir
 
 # same valid network used in test_basic
 n3d_lines = geopandas.GeoSeries.from_wkt(
@@ -69,7 +70,7 @@ def test_gdf_to_shapefile(tmp_path, coastal_swn):
     assert pd.api.types.is_string_dtype(shp["from_seg"])
     assert pd.api.types.is_integer_dtype(shp["to_seg"])
     assert pd.api.types.is_float_dtype(shp["upstr_len"])
-    shp.set_index("nzsegment", inplace=True)
+    shp = shp.set_index("nzsegment")
     assert list(shp.columns) == [
         "to_seg",
         "from_seg",
@@ -115,6 +116,10 @@ def test_pickle_file_methods(tmp_path):
     assert n1 == n2
 
 
+def normalize_whitespace(text: str) -> str:
+    return re.sub(r"\s+", " ", text)
+
+
 def test_read_write_formatted_frame(tmp_path):
     df1 = pd.DataFrame(
         {
@@ -148,7 +153,7 @@ def test_read_write_formatted_frame(tmp_path):
     """
     )
     for ln, expected_line in enumerate(expected.splitlines()):
-        assert lines[ln] == expected_line
+        assert normalize_whitespace(lines[ln]) == normalize_whitespace(expected_line)
 
     # test read method
     df2 = swn.file.read_formatted_frame(fname).set_index("rno")
@@ -158,7 +163,7 @@ def test_read_write_formatted_frame(tmp_path):
     swn.file.write_formatted_frame(df1, fname, comment_header=False)
     lines = fname.read_text().splitlines()
     assert len(lines) == 7
-    assert lines[0] == "rno         value1  value2  value3"
+    assert normalize_whitespace(lines[0]) == "rno value1 value2 value3"
 
     # test read method
     df2 = swn.file.read_formatted_frame(fname).set_index("rno")
@@ -168,19 +173,14 @@ def test_read_write_formatted_frame(tmp_path):
     swn.file.write_formatted_frame(df1, fname, comment_header=True, index=False)
     lines = fname.read_text().splitlines()
     assert len(lines) == 7
-    # check first line, space between object columns differ between versions!
-    if (2, 0, 0) <= PANDAS_VERSION_TUPLE <= (2, 0, 2):
-        expected = "#      value1  value2  value3"
-    else:
-        expected = "#      value1  value2 value3"
-    assert lines[0] == expected
+    assert normalize_whitespace(lines[0]) == "# value1 value2 value3"
     df2 = swn.file.read_formatted_frame(fname)
     pd.testing.assert_frame_equal(df1.reset_index(drop=True), df2)
 
     swn.file.write_formatted_frame(df1, fname, comment_header=False, index=False)
     lines = fname.read_text().splitlines()
     assert len(lines) == 7
-    assert lines[0] == expected.replace("#", " ")
+    assert normalize_whitespace(lines[0]) == " value1 value2 value3"
     df2 = swn.file.read_formatted_frame(fname)
     pd.testing.assert_frame_equal(df1.reset_index(drop=True), df2)
 

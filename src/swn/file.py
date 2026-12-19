@@ -176,7 +176,7 @@ def gdf_to_shapefile(gdf, shp_fname, **kwargs):
         if col in colname10:
             rename[col] = colname10[col]
     if rename:
-        gdf.rename(columns=rename, inplace=True)
+        gdf = gdf.rename(columns=rename)
     gdf.to_file(str(shp_fname), index=True, **kwargs)
 
 
@@ -348,7 +348,7 @@ def write_formatted_frame(df, fname, index=True, comment_header=True):
             if fmt_first[0:1] != " ":
                 # Add space to first column name for comment char
                 first = df.columns[0]
-                df.rename(columns={first: " " + first}, inplace=True)
+                df = df.rename(columns={first: " " + first})
                 first_shifted = True
     PANDAS_VERSION_1 = pd.__version__[0:2] == "1."
     formatters = {}
@@ -382,11 +382,11 @@ def write_formatted_frame(df, fname, index=True, comment_header=True):
         ljust = max(df[name].str.len().max(), name_len)
         if name_len < ljust:
             new_name = name.ljust(ljust)
-            df.rename(columns={name: new_name}, inplace=True)
+            df = df.rename(columns={name: new_name})
             name = new_name
         elif icol > 0 and PANDAS_VERSION_1:
             new_name = name.rjust(ljust + 1)
-            df.rename(columns={name: new_name}, inplace=True)
+            df = df.rename(columns={name: new_name})
             name = new_name
         formatters[name] = f"{{:<{ljust}s}}".format
     # format the table to string

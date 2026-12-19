@@ -658,7 +658,7 @@ class SurfaceWaterNetwork:
             self.logger.debug("removing diversions")
             self._diversions = None
             if "diversions" in self.segments:
-                self.segments.drop("diversions", axis=1, inplace=True)
+                self._segments = self.segments.drop("diversions", axis=1)
             return
 
         if not isinstance(diversions, (geopandas.GeoDataFrame, pd.DataFrame)):
@@ -696,7 +696,7 @@ class SurfaceWaterNetwork:
                     # assume diversion at downstream end of segment
                     diversions["seg_ndist"] = 1.0
                 if "dist_to_seg" in diversions.columns:
-                    diversions.drop(columns="dist_to_seg", inplace=True)
+                    diversions = diversions.drop(columns="dist_to_seg")
         elif is_spatial:
             self.logger.debug(
                 "assigning columns for diversions based on spatial distances"
@@ -1178,27 +1178,25 @@ class SurfaceWaterNetwork:
                             .intersection(geom.loc[gidx])
                             .area.values
                         )
-                        ca.sort_values("area", ascending=False, inplace=True)
+                        ca = ca.sort_values("area", ascending=False)
                         if min_stream_order is not None:
                             sel_stream_order = ca.stream_order >= min_stream_order
                             if sel_stream_order.sum() == 0:
                                 # all minor; take highest stream order
-                                ca.sort_values(
+                                ca = ca.sort_values(
                                     ["stream_order", "down_stream_order", "area"],
                                     ascending=False,
-                                    inplace=True,
                                 )
-                                match.drop(index=ca.index[1:], inplace=True)
+                                match = match.drop(index=ca.index[1:])
                             elif sel_stream_order.sum() == 1:
-                                match.drop(
+                                match = match.drop(
                                     index=sel_stream_order.index[~sel_stream_order],
-                                    inplace=True,
                                 )
                             else:
                                 # more than one major; take most overlap area
-                                match.drop(index=ca.index[1:], inplace=True)
+                                match = match.drop(index=ca.index[1:])
                         else:
-                            match.drop(index=ca.index[1:], inplace=True)
+                            match = match.drop(index=ca.index[1:])
                 if min_stream_order is None:
                     res.loc[match.gidx, "segnum"] = match.segnum.values
                 else:
@@ -1246,13 +1244,13 @@ class SurfaceWaterNetwork:
                         sl["start"] = sg.interpolate(0.0).intersects(g).values
                         if sl.length.max() > 0.0:
                             # find segment with highest length of intersection
-                            sl.sort_values("length", ascending=False, inplace=True)
+                            sl = sl.sort_values("length", ascending=False)
                         elif sl.start.sum() == 1:
                             # find start segment at a junction
-                            sl.sort_values("start", ascending=False, inplace=True)
+                            sl = sl.sort_values("start", ascending=False)
                         else:
-                            sl.sort_values("segnum", inplace=True)
-                        match.drop(index=sl.index[1:], inplace=True)
+                            sl = sl.sort_values("segnum")
+                        match = match.drop(index=sl.index[1:])
                 res.loc[match.gidx, "segnum"] = match.segnum.values
                 res.loc[match.gidx, "method"] = "nearest"
             else:  # slower method
@@ -1268,12 +1266,12 @@ class SurfaceWaterNetwork:
                         sl["start"] = sg.interpolate(0.0).intersects(g)
                         if sl.length.max() > 0.0:
                             # find segment with highest length of intersection
-                            sl.sort_values("length", ascending=False, inplace=True)
+                            sl = sl.sort_values("length", ascending=False)
                         elif sl.start.sum() == 1:
                             # find start segment at a junction
-                            sl.sort_values("start", ascending=False, inplace=True)
+                            sl = sl.sort_values("start", ascending=False)
                         else:
-                            sl.sort_index(inplace=True)
+                            sl = sl.sort_index()
                         segnum = sl.index[0]
                     res.loc[gidx, "segnum"] = segnum
                     res.loc[gidx, "method"] = "nearest"
@@ -1312,7 +1310,7 @@ class SurfaceWaterNetwork:
             res["link"] = res.loc[sel].apply(
                 lambda f: LineString([f.geometry, f.pt2]), axis=1
             )
-            res.drop(columns="pt2", inplace=True)
+            res = res.drop(columns="pt2")
         else:
             with ignore_shapely_warnings_for_object_array():
                 res["link"] = res.loc[sel].apply(
@@ -1336,7 +1334,7 @@ class SurfaceWaterNetwork:
             .rename_geometry("geometry")
         )
         if geom_crs:
-            res.set_crs(geom_crs, inplace=True)
+            res = res.set_crs(geom_crs)
         res["dist_to_seg"] = res[sel].length
         return res
 
@@ -1498,7 +1496,7 @@ class SurfaceWaterNetwork:
 
         for segnum in junctions:
             catchment_segnums = list(up_patch_segnums(segnum))
-            agg_patch.at[segnum] = catchment_segnums
+            agg_patch.loc[segnum] = catchment_segnums
             if polygons is not None:
                 polygons.at[segnum] = unary_union(
                     list(self.catchments.loc[catchment_segnums])
@@ -1513,7 +1511,7 @@ class SurfaceWaterNetwork:
                 agg_path_l = list(up_path_headwater_segnums(segnum))
             else:  # internal
                 agg_path_l = list(up_path_internal_segnums(segnum))
-            agg_path.at[segnum] = agg_path_l
+            agg_path.loc[segnum] = agg_path_l
             # gather unfollowed paths, e.g. to accumulate flow
             agg_path_s = set(agg_path_l)
             agg_unpath_l = []
@@ -1521,13 +1519,13 @@ class SurfaceWaterNetwork:
                 agg_unpath_l += sorted(
                     from_segnums.get(aseg, set()).difference(agg_path_s)
                 )
-            agg_unpath.at[segnum] = agg_unpath_l
+            agg_unpath.loc[segnum] = agg_unpath_l
             # agg_path_l.reverse()
             seg_geom = linemerge(
                 list(self.segments.loc[reversed(agg_path_l), "geometry"])
             )
             with ignore_shapely_warnings_for_object_array():
-                lines.at[segnum] = seg_geom
+                lines.loc[segnum] = seg_geom
 
         # Create GeoSeries and copy a few other properties
         lines = geopandas.GeoSeries(lines, crs=self.segments.crs)
@@ -1650,7 +1648,7 @@ class SurfaceWaterNetwork:
         )
         # Make index order similar to original
         if self.segments.index.is_monotonic_increasing:
-            traced_segnums.sort_index(inplace=True)
+            traced_segnums = traced_segnums.sort_index()
         else:
             traced_segnums = traced_segnums.reindex(
                 self.segments.index[self.segments.index.isin(traced_segnums.index)]

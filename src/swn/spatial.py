@@ -338,7 +338,7 @@ def find_segnum_in_swn(n, geom):
         geom.crs = n.segments.crs
     res = n.locate_geoms(geom)
     res["is_within_catchment"] = res.method == "catchment"
-    res.rename(columns={"dist_to_seg": "dist_to_segnum"}, inplace=True)
+    res = res.rename(columns={"dist_to_seg": "dist_to_segnum"})
     return pd.DataFrame(res[["segnum", "dist_to_segnum", "is_within_catchment"]])
 
 
@@ -422,7 +422,7 @@ def find_location_pairs(loc_df, n, *, all_pairs=False, exclude_branches=False):
     loc_df = loc_df[["segnum", "seg_ndist"]].assign(_="")  # also does .copy()
     loc_segnum_s = set(loc_df.segnum)
     loc_df["sequence"] = n.segments.sequence[loc_df.segnum].values
-    loc_df.sort_values(["sequence", "seg_ndist"], inplace=True)
+    loc_df = loc_df.sort_values(["sequence", "seg_ndist"])
     # Start from upstream locations, querying downstream, except last
     pairs = set()
     for us_idx, us_segnum in loc_df.segnum.iloc[:-1].items():
@@ -530,8 +530,7 @@ def location_pair_geoms(pairs, loc_df, n):
     >>> pair_gs = geopandas.GeoSeries(pair_geoms)
     >>> pair_gdf = geopandas.GeoDataFrame(geometry=pair_gs)
     >>> pair_gdf["length"] = pair_gdf.length
-    >>> pair_gdf.sort_values("length", ascending=False, inplace=True)
-    >>> pair_gdf
+    >>> pair_gdf.sort_values("length", ascending=False)
                                                     geometry      length
     11 14  LINESTRING (378.491 404.717, 420 330, 584 250,...  282.359779
     12 13  LINESTRING (728.462 227.692, 710 160, 770 100,...  184.465938

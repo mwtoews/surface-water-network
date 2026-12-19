@@ -408,8 +408,9 @@ class SwnModflowBase:
         self.logger.debug("building model grid cell geometries")
         nrow, ncol = domain.shape
         cols, rows = np.meshgrid(np.arange(ncol), np.arange(nrow))
-        grid_df = pd.DataFrame({"i": rows.flatten(), "j": cols.flatten()})
-        grid_df.set_index(["i", "j"], inplace=True)
+        grid_df = pd.DataFrame({"i": rows.flatten(), "j": cols.flatten()}).set_index(
+            ["i", "j"]
+        )
         grid_df[self.domain_label] = domain.flatten()
         # Note: modelgrid.get_cell_vertices(i, j) is slow!
         xv = modelgrid.xvertices
@@ -592,7 +593,7 @@ class SwnModflowBase:
                     ipt = reach_geom.interpolate(0.5, normalized=True)
                     with ignore_shapely_warnings_for_object_array():
                         reach_c.loc[1] = pd.Series({"pt": ipt}, dtype=object)
-                    reach_c.sort_index(inplace=True)
+                    reach_c = reach_c.sort_index()
                     reach_geom = LineString(list(reach_c["pt"]))  # rebuild
                 # first match assumed to be touching the start of the line
                 if reach_c.at[0, "pt"].distance(matches[1][1]) < 1e-6:
@@ -676,7 +677,7 @@ class SwnModflowBase:
                         rem_c.loc[1] = pd.Series(
                             {"pt": rem.interpolate(0.5, normalized=True)}
                         )
-                        rem_c.sort_index(inplace=True)
+                        rem_c = rem_c.sort_index()
                         rem = LineString(list(rem_c["pt"]))  # rebuild
                     # first match assumed to be touching the start of the line
                     if rem_c.at[0, "pt"].touches(matches[1][2]):
@@ -798,7 +799,7 @@ class SwnModflowBase:
                     gb["geometry"] = gb["geometry"].apply(visible_wkt)
                     do_linemerge(ij, gb, drop_reach_ids)
             if drop_reach_ids:
-                reach_df.drop(drop_reach_ids, axis=0, inplace=True)
+                reach_df = reach_df.drop(drop_reach_ids, axis=0)
             # TODO: Some reaches match multiple cells if they share a border
             # Add all reaches for this segment
             for reach in reach_df.itertuples():
@@ -841,8 +842,8 @@ class SwnModflowBase:
                 reaches = reaches.merge(
                     grid_cells[[obj.domain_label]], left_on=["i", "j"], right_index=True
                 )
-                reaches.rename(
-                    columns={obj.domain_label: f"prev_{obj.domain_label}"}, inplace=True
+                reaches = reaches.rename(
+                    columns={obj.domain_label: f"prev_{obj.domain_label}"}
                 )
             else:
                 reaches[f"prev_{obj.domain_label}"] = 1
@@ -995,7 +996,7 @@ class SwnModflowBase:
             segments[["sequence"]], "left", left_on="segnum", right_index=True
         )
         # TODO: how to sequence diversions (divid)?
-        reaches.sort_values(["sequence", "segndist"], inplace=True)
+        reaches = reaches.sort_values(["sequence", "segndist"])
         del reaches["sequence"]  # segment sequence not used anymore
         # keep "segndist" for interpolation from segment data
 
@@ -1028,7 +1029,7 @@ class SwnModflowBase:
             # zero lengths not permitted by any modflow version
             reaches.loc[sel, reach_length_name] = 1.0
 
-        reaches.reset_index(inplace=True, drop=True)
+        reaches = reaches.reset_index(drop=True)
         reaches.index.name = obj.reach_index_name
         reaches.index += 1  # flopy series starts at one
 
@@ -1484,7 +1485,7 @@ class SwnModflowBase:
                 "" if len(drop_loc) == 1 else "es",
                 str(list(drop_loc))[1:-1],
             )
-            loc_df.drop(labels=drop_loc, inplace=True)
+            loc_df = loc_df.drop(labels=drop_loc)
         copy_cols = ["k", "i", "j", "iseg", "ireach"]
         loc_reach_idx = loc_df[reach_index_name]
         for name in copy_cols:

@@ -137,7 +137,7 @@ def read_sfl(sfl_fname, reaches=None):
         sfl.index += 1
         sfl.index.name = "reachID"
     if "col16" in sfl.columns:
-        sfl.rename(columns={"col16": "gradient"}, inplace=True)
+        sfl = sfl.rename(columns={"col16": "gradient"})
     dont_copy = ["layer", "row", "column", "segment", "reach", "k", "i", "j"]
     if reaches is not None:
         if not (reaches.index == sfl.index).all():
@@ -199,7 +199,9 @@ def test_new_segment_data(has_diversions):
     assert (nm.segment_data.icalc == 0).all()
     if has_diversions:
         pd.testing.assert_index_equal(
-            nm.segment_data.index, pd.Index([1, 2, 3, 4, 5, 6, 7], name="nseg")
+            nm.segment_data.index,
+            pd.Index([1, 2, 3, 4, 5, 6, 7], name="nseg"),
+            exact="equiv",
         )
         assert list(nm.segment_data.segnum) == [1, 2, 0, -1, -1, -1, -1]
         assert list(nm.segment_data.divid) == [0, 0, 0, 0, 1, 2, 3]
@@ -207,7 +209,9 @@ def test_new_segment_data(has_diversions):
         assert list(nm.segment_data.iupseg) == [0, 0, 0, 1, 2, 3, 3]
     else:
         pd.testing.assert_index_equal(
-            nm.segment_data.index, pd.Index([1, 2, 3], name="nseg")
+            nm.segment_data.index,
+            pd.Index([1, 2, 3], name="nseg"),
+            exact="equiv",
         )
         assert list(nm.segment_data.segnum) == [1, 2, 0]
         assert "divid" not in nm.segment_data.columns

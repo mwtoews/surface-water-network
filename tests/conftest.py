@@ -44,15 +44,16 @@ def fluss_n():
 
 @pytest.fixture(scope="session", autouse=True)
 def coastal_lines_gdf():
-    gdf = geopandas.read_file(datadir / "DN2_Coastal_strahler1z_stream_vf.shp")
-    return gdf.set_index("nzsegment")
+    fpath = datadir / "DN2_Coastal_strahler1z_stream_vf.shp"
+    gdf = geopandas.read_file(fpath).set_index("nzsegment")
+    return gdf
 
 
 @pytest.fixture(scope="module")
 def coastal_polygons_gdf(coastal_lines_gdf):
-    polygons = geopandas.read_file(datadir / "DN2_Coastal_strahler1_vf.shp")
+    fpath = datadir / "DN2_Coastal_strahler1_vf.shp"
+    polygons = geopandas.read_file(fpath).set_index("nzsegment")
     crs = polygons.crs
-    polygons.set_index("nzsegment", inplace=True)
     # repair the shapefile by filling in the missing data
     for segnum in [3046737, 3047026, 3047906, 3048995, 3049065]:
         line = coastal_lines_gdf.loc[segnum]
@@ -71,8 +72,8 @@ def coastal_polygons_gdf(coastal_lines_gdf):
         }
         with ignore_shapely_warnings_for_object_array():
             polygons.loc[segnum] = poly_d
-        polygons.crs = crs  # restore original CRS after edit
-    return polygons.reindex(index=coastal_lines_gdf.index)
+    # restore original CRS after edit
+    return polygons.set_crs(crs).reindex(index=coastal_lines_gdf.index)
 
 
 @pytest.fixture(scope="session", autouse=True)
