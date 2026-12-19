@@ -165,7 +165,7 @@ def transform_data_to_series_or_frame(
                 series = data
         if has_mapping:
             if has_ignore:
-                series.drop(index=ignore, errors="ignore", inplace=True)
+                series = series.drop(index=ignore, errors="ignore")
             series.index = series.index.map(mapping)
         return series
 
@@ -176,7 +176,7 @@ def transform_data_to_series_or_frame(
             frame = data
         if has_mapping:
             if has_ignore:
-                frame.drop(columns=ignore, errors="ignore", inplace=True)
+                frame = frame.drop(columns=ignore, errors="ignore")
             frame.columns = frame.columns.map(mapping)
         return frame
 

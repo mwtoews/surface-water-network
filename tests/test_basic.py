@@ -94,8 +94,8 @@ def test_init_defaults(valid_n):
     assert n.to_segnums.to_dict() == {1: 0, 2: 0}
     assert n.from_segnums.to_dict() == {0: {1, 2}}
     # more pedantic checks
-    pd.testing.assert_index_equal(n.headwater, pd.Index([1, 2]))
-    pd.testing.assert_index_equal(n.outlets, pd.Index([0]))
+    pd.testing.assert_index_equal(n.headwater, pd.Index([1, 2]), exact="equiv")
+    pd.testing.assert_index_equal(n.outlets, pd.Index([0]), exact="equiv")
     pd.testing.assert_series_equal(
         n.to_segnums, pd.Series({1: 0, 2: 0}, name="to_segnum")
     )
@@ -1351,8 +1351,7 @@ def coastal_geom():
                          1812200 5876599))"""
         )
     gs.index += 101
-    gs.set_crs("EPSG:2193", inplace=True)
-    return gs
+    return gs.set_crs("EPSG:2193")
 
 
 def test_locate_geoms_only_lines(coastal_geom, coastal_swn):
